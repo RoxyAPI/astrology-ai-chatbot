@@ -51,6 +51,8 @@ Most AI astrology chatbots hallucinate planet positions, make up tarot spreads, 
 | **Angel Numbers** | Spiritual meaning of 111, 222, 333, 444, 1111, and any positive integer via digit-root fallback |
 | **Location** | City autocomplete with latitude, longitude, IANA timezone: turns "born in Mumbai" into chart-ready coordinates so users never type lat/long |
 
+Every domain answers out of the box with its headline readings. Set `ROXYAPI_MCP_TOOLS=all` to give the model every reading in the table, or name your own domains and each one comes with its full tool set ([which tools the model sees](#which-tools-the-model-sees)).
+
 Responds in the language the person writes in: Hindi, Spanish, French, German, Japanese, and more.
 
 ## Quick Start
@@ -95,7 +97,7 @@ User message → LLM picks a tool → MCP calls RoxyAPI → Real data returned �
 ```
 
 1. User asks a question ("What does my Saturn placement mean?")
-2. The LLM selects the right tool from 160+ auto-discovered MCP tools
+2. The LLM selects the right tool from the MCP tools it was given
 3. [RoxyAPI](https://roxyapi.com) computes the answer from verified astronomical/mathematical engines
 4. The LLM interprets the structured data into a natural, personalized response
 5. Response streams back in real-time with markdown formatting
@@ -131,35 +133,34 @@ Every value is a reference rather than a colour, so the dark palette moves the d
 
 ## MCP Tool Discovery
 
-This chatbot uses [Model Context Protocol (MCP)](https://modelcontextprotocol.io) to automatically discover all available tools from [RoxyAPI](https://roxyapi.com) at runtime. No manual endpoint wiring, all 255+ tools across 17 spiritual domains plus location geocoding are ready to use out of the box.
+This chatbot uses [Model Context Protocol (MCP)](https://modelcontextprotocol.io) to discover every tool from [RoxyAPI](https://roxyapi.com) at runtime: 255+ tools across 17 spiritual domains plus location geocoding, with no endpoint wired by hand.
 
 ### How MCP connections work
 
 MCP connections are initialized **once** and cached automatically. The first request after a deploy takes ~1-2 seconds to set up; every request after that reuses the cached tools instantly.
 
-### Choosing which products to enable
+### Which tools the model sees
 
-By default all 18 RoxyAPI products are enabled (~255 tools across 17 spiritual domains plus location for geocoding). To use a subset, set the `ROXYAPI_PRODUCTS` env var:
+**By default the model sees 30 tools: the headline readings of all 18 products, so every domain answers and each turn stays light.** Every tool definition is sent to the model on every turn, and model vendors document tool selection getting less accurate as that list grows, so the default keeps it short instead of putting all 255+ in front of the model on every message.
+
+| Setting | What the model sees |
+|---|---|
+| Nothing set | 30 curated tools across all 18 products (`CHATBOT_TOOLS` in [`src/lib/mcp.ts`](https://github.com/RoxyAPI/astrology-ai-chatbot/blob/main/src/lib/mcp.ts)) |
+| `ROXYAPI_MCP_PRODUCTS=tarot,location` | Every tool of the products you name |
+| `ROXYAPI_MCP_TOOLS=all` | Every tool of every connected product |
+| `ROXYAPI_MCP_TOOLS=post_tarot_daily,get_location_search` | Exactly the tools you list |
 
 ```env
-# Enable only tarot and astrology (fewer tools = faster model selection)
-# Tip: keep `location` enabled whenever you enable a chart product (astrology, vedic-astrology).
-# It is what lets the LLM resolve "born in Mumbai" to coordinates before calling the chart.
-ROXYAPI_PRODUCTS=tarot,astrology,location
+# A tarot app: every tarot tool, nothing else
+ROXYAPI_MCP_PRODUCTS=tarot
+
+# Charts need location: it resolves "born in Mumbai" to coordinates and a timezone first
+ROXYAPI_MCP_PRODUCTS=astrology,vedic-astrology,location
 ```
 
-Available product slugs: `astrology`, `vedic-astrology`, `forecast`, `human-design`, `chinese-astrology`, `feng-shui`, `mesoamerican-astrology`, `vastu`, `numerology`, `kabbalah`, `tarot`, `biorhythm`, `ayurveda`, `iching`, `crystals`, `dreams`, `angel-numbers`, `location`. Legacy `-api` suffixed slugs (e.g. `tarot-api`) still work for backwards compat. The list that ships is `DEFAULT_PRODUCTS` in [`src/lib/mcp.ts`](https://github.com/RoxyAPI/astrology-ai-chatbot/blob/main/src/lib/mcp.ts), so check there when a new RoxyAPI domain appears.
+Available product slugs: `astrology`, `vedic-astrology`, `forecast`, `human-design`, `chinese-astrology`, `feng-shui`, `mesoamerican-astrology`, `vastu`, `numerology`, `kabbalah`, `tarot`, `biorhythm`, `ayurveda`, `iching`, `crystals`, `dreams`, `angel-numbers`, `location`. The older `ROXYAPI_PRODUCTS` name and `-api` suffixed slugs (e.g. `tarot-api`) still work. Tool names come from the `tools/list` call on each server at `https://roxyapi.com/mcp/{slug}`.
 
-### Tool count recommendations
-
-| Tool Count | LLM Behavior | Recommendation |
-|-----------|--------------|----------------|
-| **10-30 tools** | Fast, accurate tool selection | Best for focused use cases (e.g. tarot + astrology only) |
-| **30-80 tools** | Good with the default models of all three providers | Good balance for most deployments |
-| **80-150 tools** | Works but slower; model may occasionally pick the wrong tool | Increase `MAX_TOOL_STEPS` if needed |
-| **255+ tools** | Where the full default catalogue sits, all 18 products enabled. Capable models handle it; smaller ones start picking the wrong tool as descriptions compete for context | Trim `ROXYAPI_PRODUCTS` to the domains you actually need |
-
-> **Tip**: If you are building a focused product (e.g. a tarot-only app), set `ROXYAPI_PRODUCTS=tarot` to give the LLM fewer options and faster, more accurate tool selection.
+Every tool call also asks for the compact response shape: the same complete data in fewer tokens, so each result costs the model less to read.
 
 ## Architecture
 
@@ -185,7 +186,7 @@ src/
 │   └── StarField.tsx         # The night sky, seeded so it hydrates cleanly
 └── lib/
     ├── ai.ts                 # Multi-provider LLM config (Gemini/Claude/GPT)
-    ├── mcp.ts                # MCP client, connects to RoxyAPI and caches all tools
+    ├── mcp.ts                # MCP client: connects to RoxyAPI, picks the tools the model sees
     ├── prompts.ts            # System prompt, personality, capabilities, multilingual
     ├── tool-widgets.ts       # Maps a tool result to the component that renders it
     ├── conversations.ts      # Recent conversations, kept in the browser only
@@ -195,6 +196,7 @@ src/
 Key design decisions:
 - **MCP over REST**: tools are auto-discovered from the RoxyAPI MCP servers. No manual endpoint definitions needed.
 - **Persistent MCP connections**: connections are initialized once and cached. No per-request overhead.
+- **A curated tool set**: the model sees 30 headline tools by default instead of 255+, so selection stays accurate and every turn costs fewer tokens.
 - **Server-side only**: all API keys stay in the Next.js API route. Nothing leaks to the client bundle.
 - **Model agnostic**: Vercel AI SDK v6 abstracts the LLM. Swap Gemini for Claude or GPT with one env var.
 - **SSR + JSON-LD**: structured data and meta tags render server-side for search engine visibility.
@@ -231,13 +233,13 @@ Key design decisions:
 
 **AI personality**: edit [`src/lib/prompts.ts`](https://github.com/RoxyAPI/astrology-ai-chatbot/blob/main/src/lib/prompts.ts). Make it mystical, clinical, casual, or match your brand.
 
-**Which domains**: set the `ROXYAPI_PRODUCTS` env var, or edit the product list in [`src/lib/mcp.ts`](https://github.com/RoxyAPI/astrology-ai-chatbot/blob/main/src/lib/mcp.ts).
+**Which domains and tools**: set `ROXYAPI_MCP_PRODUCTS` and `ROXYAPI_MCP_TOOLS` ([which tools the model sees](#which-tools-the-model-sees)), or edit `DEFAULT_PRODUCTS` and `CHATBOT_TOOLS` in [`src/lib/mcp.ts`](https://github.com/RoxyAPI/astrology-ai-chatbot/blob/main/src/lib/mcp.ts).
 
 **Colours**: the whole product is two blocks in [`globals.css`](https://github.com/RoxyAPI/astrology-ai-chatbot/blob/main/src/app/globals.css), `:root` for light and `.dark` for dark. Edit those and everything follows, the drawn charts included, because every `--roxy-*` token is a reference into the same palette. `npm test` fails if a token goes missing from one theme.
 
 **Typefaces**: two families in [`layout.tsx`](https://github.com/RoxyAPI/astrology-ai-chatbot/blob/main/src/app/layout.tsx), loaded through `next/font` as CSS variables. Swap a face there and in the matching line of `globals.css`.
 
-**Layout and copy**: the screen is in [`src/components/chat/`](https://github.com/RoxyAPI/astrology-ai-chatbot/blob/main/src/components/chat/). The openings offered on an empty screen are in [`src/lib/domains.ts`](https://github.com/RoxyAPI/astrology-ai-chatbot/blob/main/src/lib/domains.ts), each tagged with the product that answers it, so trimming `ROXYAPI_PRODUCTS` never offers a reading your deployment cannot give. Everything is Tailwind, no CSS-in-JS.
+**Layout and copy**: the screen is in [`src/components/chat/`](https://github.com/RoxyAPI/astrology-ai-chatbot/blob/main/src/components/chat/). The openings offered on an empty screen are in [`src/lib/domains.ts`](https://github.com/RoxyAPI/astrology-ai-chatbot/blob/main/src/lib/domains.ts), each tagged with the product that answers it, so trimming `ROXYAPI_MCP_PRODUCTS` never offers a reading your deployment cannot give. Everything is Tailwind, no CSS-in-JS.
 
 **Tool step limit**: set `MAX_TOOL_STEPS` in your env to control how many tool-call round-trips the LLM can make per message (default: 5).
 
@@ -251,7 +253,8 @@ Key design decisions:
 | `ANTHROPIC_API_KEY` | If Anthropic | none | Anthropic API key |
 | `OPENAI_API_KEY` | If OpenAI | none | OpenAI API key |
 | `ROXYAPI_MCP_URL` | No | `https://roxyapi.com/mcp` | Base URL for MCP endpoints |
-| `ROXYAPI_PRODUCTS` | No | All 18 products | Comma-separated list of product slugs to enable |
+| `ROXYAPI_MCP_PRODUCTS` | No | All 18 products | Comma-separated list of product slugs to connect. `ROXYAPI_PRODUCTS` is still read |
+| `ROXYAPI_MCP_TOOLS` | No | 30 curated tools | Comma-separated tool names the model sees, or `all` |
 | `MAX_TOOL_STEPS` | No | `5` | Max tool-call round-trips per message |
 
 ## Deploy
@@ -278,13 +281,17 @@ npm run build && npm start
 
 ## FAQ
 
-### How many tools can the LLM handle?
+### How many tools does the model see?
 
-The default setup exposes ~255 tools from 18 RoxyAPI products (17 spiritual domains plus location for geocoding). The default model of each provider handles this well. If you see the model picking the wrong tool or making excessive tool calls, reduce the product count via `ROXYAPI_PRODUCTS`, fewer tools means faster, more accurate selection.
+30 by default: the headline readings of all 18 RoxyAPI products. Name your own products with `ROXYAPI_MCP_PRODUCTS` to get every tool inside them, or set `ROXYAPI_MCP_TOOLS=all` for all 255+. Fewer tools means faster, more accurate tool selection; see [which tools the model sees](#which-tools-the-model-sees).
+
+### How do I lower the token cost per message?
+
+Keep the tool list short. Every tool definition is sent to the model on every turn, so the curated default of 30 costs a fraction of all 255+. List only the tools your product needs in `ROXYAPI_MCP_TOOLS` to go further. Tool results already arrive in the compact shape.
 
 ### The chatbot is unstable or sometimes does not respond
 
-This is almost always caused by MCP initialization timing out. The default `maxDuration` is 60 seconds, which should be enough. If you are on the Vercel Hobby plan (10s limit), upgrade to Pro or reduce the number of products. Also check that your `ROXY_API_KEY` is valid.
+This is almost always caused by MCP initialization timing out. The default `maxDuration` is 60 seconds, which should be enough. If you are on the Vercel Hobby plan (10s limit), upgrade to Pro or connect fewer products. Also check that your `ROXY_API_KEY` is valid.
 
 ### Do MCP connections stay open forever?
 
@@ -300,10 +307,10 @@ Edit the system prompt in [`src/lib/prompts.ts`](https://github.com/RoxyAPI/astr
 
 ### Can I disable specific product domains?
 
-Yes. Set `ROXYAPI_PRODUCTS` in your environment to only include the slugs you want:
+Yes. Set `ROXYAPI_MCP_PRODUCTS` to the slugs you want, and the model sees every tool of those products:
 
 ```env
-ROXYAPI_PRODUCTS=tarot,numerology
+ROXYAPI_MCP_PRODUCTS=tarot,numerology
 ```
 
 ### Is this free to use?

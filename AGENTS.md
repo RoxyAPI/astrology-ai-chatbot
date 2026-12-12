@@ -18,7 +18,8 @@ Prefer these live sources over memory for any RoxyAPI path, field, SDK method, o
   - `ROXY_API_KEY` for RoxyAPI access
   - One LLM provider key: `GOOGLE_GENERATIVE_AI_API_KEY` (default), `ANTHROPIC_API_KEY`, or `OPENAI_API_KEY`
   - Optional `LLM_PROVIDER`: `gemini`, `anthropic`, or `openai`
-  - Optional `ROXYAPI_PRODUCTS` to limit which MCP servers connect, e.g. `astrology,tarot,location`
+  - Optional `ROXYAPI_MCP_PRODUCTS` to limit which MCP servers connect, e.g. `astrology,tarot,location` (the older `ROXYAPI_PRODUCTS` is still read)
+  - Optional `ROXYAPI_MCP_TOOLS`: the tool names the model sees, or `all`. Unset, the model sees the 30 curated `CHATBOT_TOOLS` on the default products, or every tool of the products you named
 - `npm install`, then `npm run dev`, then open http://localhost:3000
 - `npm test` runs the vitest suite (env resolution, product resolution, system-prompt contract, tool widget mapping, saved conversations, domain names, design tokens)
 
@@ -34,7 +35,7 @@ Every chart tool (Western, Vedic, Human Design, Forecast, Chinese astrology BaZi
 
 **The model and the tools**
 - `src/lib/prompts.ts`, system prompt: persona, capability list, and the location-first rule. Tune tone here; preserve the tool-selection guidance.
-- `src/lib/mcp.ts`, MCP server registry and discovery. Add or remove product slugs here.
+- `src/lib/mcp.ts`, MCP server registry, discovery and the tool selection. Add or remove product slugs in `DEFAULT_PRODUCTS`, curate the default tools in `CHATBOT_TOOLS`. Every tool definition is sent to the model on every turn, so keep the list short: `tests/mcp.test.ts` caps it at 30 and requires one tool per connected product.
 - `src/lib/ai.ts`, LLM provider switch. Add a provider by extending the model factory.
 - `src/app/api/chat/route.ts`, streaming chat handler wiring the LLM to discovered MCP tools.
 
@@ -56,11 +57,11 @@ Every chart tool (Western, Vedic, Human Design, Forecast, Chinese astrology BaZi
 - `src/components/chat/MessageBubble.tsx`, one turn. The question is boxed, the reply is not.
 - `src/components/chat/MessageInput.tsx`, the composer. Enter sends, shift and enter makes a newline.
 - `src/lib/conversations.ts`, recent conversations, kept in the browser under one key and bounded at twenty. Nothing is sent anywhere and there is no account. Unit tested.
-- `src/lib/domains.ts`, the reading name for each product slug, and the openings the empty screen offers. Each opening names the product that answers it and is shown only when that product is connected, so trimming `ROXYAPI_PRODUCTS` never offers a reading the deployment cannot give.
+- `src/lib/domains.ts`, the reading name for each product slug, and the openings the empty screen offers. Each opening names the product that answers it and is shown only when that product is connected, so trimming `ROXYAPI_MCP_PRODUCTS` never offers a reading the deployment cannot give.
 
 ## Conventions
 - Next.js App Router with server components. The chat route is a streaming POST endpoint. API keys stay server-side, never in the client bundle.
-- Tools are auto discovered. Do not hardcode endpoint URLs. If a tool is missing, add the product slug to `ROXYAPI_PRODUCTS` or the registry in `src/lib/mcp.ts`. Never bypass MCP with raw fetch.
+- Tools are auto discovered. Do not hardcode endpoint URLs. If a tool is missing, add its name to `ROXYAPI_MCP_TOOLS` or `CHATBOT_TOOLS`, or its product slug to `ROXYAPI_MCP_PRODUCTS`. Never bypass MCP with raw fetch.
 - Accuracy is cross referenced against NASA JPL Horizons DE441. Never claim the calculation engine is open source. The public framing is "Roxy Ephemeris".
 
 ## Staying in sync with upstream
@@ -73,7 +74,7 @@ git merge upstream/main        # or: git rebase upstream/main
 ```
 
 - Keep your edits concentrated in `src/lib/prompts.ts` (persona), the two palette blocks in `src/app/globals.css`, and the UI under `src/app/` and `src/components/` so merges stay clean.
-- Treat `src/lib/mcp.ts`, `src/lib/ai.ts`, and `src/app/api/chat/route.ts` as upstream-owned. Prefer env vars (`ROXYAPI_PRODUCTS`, `LLM_PROVIDER`, `MAX_TOOL_STEPS`) over editing them.
+- Treat `src/lib/mcp.ts`, `src/lib/ai.ts`, and `src/app/api/chat/route.ts` as upstream-owned. Prefer env vars (`ROXYAPI_MCP_PRODUCTS`, `ROXYAPI_MCP_TOOLS`, `LLM_PROVIDER`, `MAX_TOOL_STEPS`) over editing them.
 - After merging, run `npm install` and `npm test`. The prompt-contract test fails fast if a customised prompt drops a connected domain or the location-first rule.
 
 ## Resources
