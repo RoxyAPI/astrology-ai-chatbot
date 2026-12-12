@@ -7,20 +7,25 @@
  * every subsequent request reuses the cached tools with zero network overhead.
  *
  * Configuration (via environment variables):
- *  - ROXYAPI_MCP_URL   — Base URL for MCP endpoints (default: https://roxyapi.com/mcp)
- *  - ROXY_API_KEY      — Your RoxyAPI API key
- *  - ROXYAPI_PRODUCTS  — Comma-separated list of API slugs to enable.
- *                        Defaults to all available products listed below.
+ *  - ROXYAPI_MCP_URL       Base URL for MCP endpoints (default: https://roxyapi.com/mcp)
+ *  - ROXY_API_KEY          Your RoxyAPI API key
+ *  - ROXYAPI_MCP_PRODUCTS  Comma-separated list of product slugs to connect.
+ *                          Defaults to every product listed below. The older
+ *                          name ROXYAPI_PRODUCTS is still read.
+ *  - ROXYAPI_MCP_TOOLS     Comma-separated list of tool names the model sees,
+ *                          or `all`. Default: {@link CHATBOT_TOOLS} on the
+ *                          default products, every tool on products you name.
  *
  * @example
- *   // .env — enable only tarot and astrology
- *   ROXYAPI_PRODUCTS=tarot,astrology
+ *   // .env: only tarot and astrology, every tool they offer
+ *   ROXYAPI_MCP_PRODUCTS=tarot,astrology,location
+ *   ROXYAPI_MCP_TOOLS=all
  *
  * @see https://roxyapi.com/docs       — RoxyAPI documentation
  * @see https://modelcontextprotocol.io — MCP specification
  */
 
-import { createMCPClient, MCPClient } from "@ai-sdk/mcp";
+import { createMCPClient, type MCPClient } from "@ai-sdk/mcp";
 import type { ToolSet } from "ai";
 
 /* ------------------------------------------------------------------ */
@@ -40,7 +45,7 @@ if (!API_KEY) {
 /**
  * Full catalogue of RoxyAPI MCP products.
  * Slugs are the canonical short form mounted at /mcp/{slug}.
- * Override at runtime with the ROXYAPI_PRODUCTS env var.
+ * Override at runtime with the ROXYAPI_MCP_PRODUCTS env var.
  */
 export const DEFAULT_PRODUCTS = [
   "astrology",
@@ -70,7 +75,7 @@ export const DEFAULT_PRODUCTS = [
  * Resolves the product slugs whose MCP servers this app connects to.
  *
  * @remarks
- * Parses a comma list (typically `process.env.ROXYAPI_PRODUCTS`), trimming blanks and falling back to {@link DEFAULT_PRODUCTS} when nothing usable is supplied. The legacy `-api` suffix is stripped so env vars set with the old slug form keep resolving to the canonical `/mcp/{slug}` mount.
+ * Parses a comma list (typically from {@link configuredProducts}), trimming blanks and falling back to {@link DEFAULT_PRODUCTS} when nothing usable is supplied. The legacy `-api` suffix is stripped so env vars set with the old slug form keep resolving to the canonical `/mcp/{slug}` mount.
  *
  * @example
  *   resolveProducts("tarot-api, astrology") // ["tarot", "astrology"]
@@ -81,7 +86,120 @@ export function resolveProducts(raw?: string): string[] {
   return slugs.map((slug) => slug.replace(/-api$/, ""));
 }
 
-const PRODUCTS = resolveProducts(process.env.ROXYAPI_PRODUCTS);
+/** The environment variables read here; `process.env` satisfies it, and so does a plain object in a test. */
+type Env = Readonly<Record<string, string | undefined>>;
+
+/**
+ * The product slugs this deployment connects, read from the environment once for the registry and
+ * the screen alike. `ROXYAPI_MCP_PRODUCTS` is the name shared with the companion template; the
+ * older `ROXYAPI_PRODUCTS` is still read so existing deployments keep their selection.
+ */
+export function configuredProducts(env: Env = process.env): string[] {
+  return resolveProducts(productsSetting(env));
+}
+
+function productsSetting(env: Env): string | undefined {
+  return env.ROXYAPI_MCP_PRODUCTS || env.ROXYAPI_PRODUCTS;
+}
+
+/**
+ * The tool selection handed to {@link selectTools}: `ROXYAPI_MCP_TOOLS` when set, otherwise the
+ * curated {@link CHATBOT_TOOLS} on the default products, and every tool on products the deployment
+ * named itself.
+ *
+ * @remarks A deployment that already narrowed its products (`ROXYAPI_PRODUCTS=tarot`) chose a
+ * focused tool list and relies on every tool inside it, so naming products keeps them all. Only
+ * the all-products default, which is far too many tools for one model turn, is curated.
+ */
+export function configuredToolSelection(env: Env = process.env): string | undefined {
+  if (env.ROXYAPI_MCP_TOOLS?.replace(/[\s,]/g, "")) return env.ROXYAPI_MCP_TOOLS;
+  return productsSetting(env)?.replace(/[\s,]/g, "") ? "all" : undefined;
+}
+
+const PRODUCTS = configuredProducts();
+
+/**
+ * The tools the model sees by default: the headline readings of every domain, out of the 255+ the
+ * connected servers offer.
+ *
+ * @remarks Every tool definition is sent to the model on every turn, and model vendors publish
+ * converging guidance that selection gets less accurate as the list grows: Anthropic documents
+ * degradation past 30 to 50 tools, OpenAI suggests fewer than 20 available at the start of a turn,
+ * and Google recommends an active set of 10 to 20. All 18 products stay connected, so every domain
+ * answers; the model sees one to five tools per domain instead of all of them.
+ *
+ * Applies to the default products only: name your products and every tool inside them is
+ * exposed ({@link configuredToolSelection}). `ROXYAPI_MCP_TOOLS=all` exposes everything, a comma
+ * list of tool names curates your own. A name here whose product is not connected is skipped.
+ */
+export const CHATBOT_TOOLS = [
+  // Western astrology
+  "post_astrology_natal_chart",
+  "get_astrology_horoscope_sign_daily",
+  "post_astrology_transits",
+  "post_astrology_compatibility_score",
+  "get_astrology_moon_phase_current",
+  // Vedic astrology
+  "post_vedic_astrology_birth_chart",
+  "post_vedic_astrology_dasha_current",
+  "post_vedic_astrology_compatibility",
+  "post_vedic_astrology_panchang_basic",
+  // Forecast
+  "post_forecast_timeline",
+  // Human design
+  "post_human_design_bodygraph",
+  // Chinese astrology
+  "post_chinese_astrology_bazi_chart",
+  "post_chinese_astrology_zodiac_sign",
+  // Feng shui
+  "post_feng_shui_kua",
+  // Mesoamerican astrology
+  "post_mesoamerican_astrology_mayan_chart",
+  // Vastu
+  "get_vastu_directions",
+  // Numerology
+  "post_numerology_life_path",
+  "post_numerology_chart",
+  "post_numerology_compatibility",
+  // Kabbalah
+  "post_kabbalah_gematria",
+  // Tarot
+  "post_tarot_daily",
+  "post_tarot_spreads_three_card",
+  "post_tarot_yes_no",
+  // Biorhythm
+  "post_biorhythm_reading",
+  // Ayurveda
+  "post_ayurveda_constitution",
+  // I Ching
+  "get_iching_cast",
+  // Crystals
+  "get_crystals_search",
+  // Dreams
+  "get_dreams_symbols",
+  // Angel numbers
+  "get_angel_numbers_lookup",
+  // Location, which every chart tool needs first
+  "get_location_search",
+];
+
+/**
+ * Narrows a tool set to the configured selection.
+ *
+ * @example
+ *   selectTools(tools)                    // the CHATBOT_TOOLS present in `tools`
+ *   selectTools(tools, "all")             // everything
+ *   selectTools(tools, "post_tarot_daily") // just that tool
+ */
+export function selectTools(tools: ToolSet, raw?: string): ToolSet {
+  const requested = raw?.split(",").map((s) => s.trim()).filter(Boolean);
+  const allowAll = requested?.length === 1 && requested[0].toLowerCase() === "all";
+  if (allowAll) return tools;
+  const allowed = new Set(requested?.length ? requested : CHATBOT_TOOLS);
+  return Object.fromEntries(
+    Object.entries(tools).filter(([name]) => allowed.has(name))
+  ) as ToolSet;
+}
 
 /**
  * Wraps every tool so each call carries `compact: true`, the RoxyAPI argument that returns the
@@ -141,7 +259,7 @@ async function initialize(): Promise<void> {
   results.forEach((result, i) => {
     if (result.status === "fulfilled") {
       resolvedClients.push(result.value.client);
-      Object.assign(mergedTools, withCompactResponses(result.value.tools));
+      Object.assign(mergedTools, result.value.tools);
     } else {
       console.warn(
         `[mcp] Failed to initialize ${PRODUCTS[i]}:`,
@@ -151,10 +269,13 @@ async function initialize(): Promise<void> {
   });
 
   clients = resolvedClients;
-  toolsCache = mergedTools;
+  toolsCache = withCompactResponses(
+    selectTools(mergedTools, configuredToolSelection())
+  );
 
   console.log(
-    `[mcp] Initialized ${resolvedClients.length}/${PRODUCTS.length} products, ${Object.keys(mergedTools).length} tools cached`
+    `[mcp] Initialized ${resolvedClients.length}/${PRODUCTS.length} products, ` +
+      `${Object.keys(toolsCache).length} of ${Object.keys(mergedTools).length} tools given to the model`
   );
 }
 
@@ -169,7 +290,7 @@ async function initialize(): Promise<void> {
  * of the server / lambda instance. There is no `close()` needed per
  * request — connections are reused automatically.
  *
- * @returns An object containing all available MCP tools.
+ * @returns The tools the model may call, narrowed by {@link selectTools}.
  *
  * @example
  *   const { tools } = await getMCPTools();

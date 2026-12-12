@@ -1,7 +1,7 @@
 import { ChatShell } from "@/components/chat";
 import { SetupRequired } from "@/components/SetupRequired";
 import { getEnvStatus } from "@/lib/env";
-import { resolveProducts } from "@/lib/mcp";
+import { configuredProducts } from "@/lib/mcp";
 
 const jsonLd = {
   "@context": "https://schema.org",
@@ -109,7 +109,7 @@ export default function Home() {
   const env = getEnvStatus();
   // What the screen names, and what it offers to start with, is what this deployment actually
   // connected to, resolved from the same environment variable the tool registry reads.
-  const slugs = resolveProducts(process.env.ROXYAPI_PRODUCTS);
+  const slugs = configuredProducts();
 
   return (
     <>
