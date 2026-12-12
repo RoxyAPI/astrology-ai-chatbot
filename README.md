@@ -49,7 +49,7 @@ Most AI astrology chatbots hallucinate planet positions, make up tarot spreads, 
 | **Crystals** | Stones by zodiac, by chakra, birthstones by month, healing properties |
 | **Dreams** | 2,000+ dream symbols, recurring patterns, archetypes |
 | **Angel Numbers** | Spiritual meaning of 111, 222, 333, 444, 1111, and any positive integer via digit-root fallback |
-| **Location** | City autocomplete with latitude, longitude, IANA timezone: turns "born in Mumbai" into chart-ready coordinates so users never type lat/long |
+| **Location** | City autocomplete with latitude, longitude, IANA timezone: turns "born in Chicago" into chart-ready coordinates so users never type lat/long |
 
 Every domain answers out of the box with its headline readings. Set `ROXYAPI_MCP_TOOLS=all` to give the model every reading in the table, or name your own domains and each one comes with its full tool set ([which tools the model sees](#which-tools-the-model-sees)).
 
@@ -154,7 +154,7 @@ MCP connections are initialized **once** and cached automatically. The first req
 # A tarot app: every tarot tool, nothing else
 ROXYAPI_MCP_PRODUCTS=tarot
 
-# Charts need location: it resolves "born in Mumbai" to coordinates and a timezone first
+# Charts need location: it resolves "born in Chicago" to coordinates and a timezone first
 ROXYAPI_MCP_PRODUCTS=astrology,vedic-astrology,location
 ```
 
