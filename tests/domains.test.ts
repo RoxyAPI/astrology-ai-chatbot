@@ -31,7 +31,7 @@ describe('domainLabels', () => {
 
 // An opening that names a reading the connected set cannot produce spends a first click on a
 // fallback paragraph. That is the worst first impression the screen can make, and it is exactly
-// what a trimmed ROXYAPI_PRODUCTS used to cause.
+// what a trimmed ROXYAPI_MCP_PRODUCTS used to cause.
 
 describe('openersFor', () => {
   it('offers all four on the products the chatbot ships connected to', () => {
