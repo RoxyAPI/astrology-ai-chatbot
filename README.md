@@ -17,6 +17,8 @@
 [![More starters](https://img.shields.io/badge/More_Starters-RoxyAPI-ec4899?style=for-the-badge&logo=github&logoColor=white)](https://roxyapi.com/templates)
 [![Deploy with Vercel](https://img.shields.io/badge/Deploy-Vercel-000000?style=for-the-badge&logo=vercel)](https://vercel.com/new/clone?repository-url=https://github.com/RoxyAPI/astrology-ai-chatbot&env=ROXY_API_KEY,GOOGLE_GENERATIVE_AI_API_KEY&envDescription=API%20keys%20for%20RoxyAPI%20and%20your%20LLM%20provider&envLink=https://roxyapi.com/pricing)
 
+MIT licensed. Runs on a RoxyAPI key: a free 14-day trial key on request at [roxyapi.com/contact](https://roxyapi.com/contact?subject=trial), or any plan from $39 a month for every domain.
+
 Ships with auto-discovered remote MCP tools, multi-provider LLM support (Gemini, Claude, GPT), and an interface built to be shown to customers: light and dark, a collapsible conversation list, and every chart drawn in the palette you choose.
 
 **Clone. Add keys. Deploy. Live AI astrology chatbot in 30 minutes.**
@@ -27,9 +29,9 @@ Ships with auto-discovered remote MCP tools, multi-provider LLM support (Gemini,
 
 ## Why This Exists
 
-Most AI astrology chatbots hallucinate planet positions, make up tarot spreads, and invent numerology results. This one calls [the 255+ verified tools at RoxyAPI](https://roxyapi.com/api-reference) via [MCP](https://roxyapi.com/docs/mcp) (Model Context Protocol), gets real computed data from astronomical ephemeris engines and mathematical models, then has the LLM interpret it. Every birth chart, every tarot draw, every Life Path calculation is backed by actual computation.
+Most AI astrology chatbots hallucinate planet positions, make up tarot spreads, and invent numerology results. This one calls [the 258+ agent tools at RoxyAPI](https://roxyapi.com/api-reference) via [MCP](https://roxyapi.com/docs/mcp) (Model Context Protocol), gets real computed data from astronomical ephemeris engines and mathematical models, then has the LLM interpret it. Every birth chart, every tarot draw, every Life Path calculation is backed by actual computation.
 
-**17 spiritual domains plus location geocoding. Auto-discovered tools via MCP. Multilingual. Any LLM.**
+**18+ insight domains, location included. Auto-discovered tools via MCP. 10+ languages. Any LLM.**
 
 | Domain | What You Can Ask |
 |--------|-----------------|
@@ -48,7 +50,7 @@ Most AI astrology chatbots hallucinate planet positions, make up tarot spreads, 
 | **Ayurveda** | Constitution from the birth chart, dinacharya day routine, ritucharya season, daily reading, the three doshas, six tastes, twenty qualities |
 | **I Ching** | Hexagram readings, daily cast, full 64-hexagram catalog with changing lines |
 | **Crystals** | Stones by zodiac, by chakra, birthstones by month, healing properties |
-| **Dreams** | 2,000+ dream symbols, recurring patterns, archetypes |
+| **Dreams** | 2,200+ dream symbols, recurring patterns, archetypes |
 | **Angel Numbers** | Spiritual meaning of 111, 222, 333, 444, 1111, and any positive integer via digit-root fallback |
 | **Location** | City autocomplete with latitude, longitude, IANA timezone: turns "born in Chicago" into chart-ready coordinates so users never type lat/long |
 
@@ -134,7 +136,7 @@ Every value is a reference rather than a colour, so the dark palette moves the d
 
 ## MCP Tool Discovery
 
-This chatbot uses [Model Context Protocol (MCP)](https://modelcontextprotocol.io) to discover every tool from [RoxyAPI](https://roxyapi.com) at runtime: 255+ tools across 17 spiritual domains plus location geocoding, with no endpoint wired by hand.
+This chatbot uses [Model Context Protocol (MCP)](https://modelcontextprotocol.io) to discover every tool from [RoxyAPI](https://roxyapi.com) at runtime: 258+ tools across 18+ insight domains, with no endpoint wired by hand.
 
 ### How MCP connections work
 
@@ -142,7 +144,7 @@ MCP connections are initialized **once** and cached automatically. The first req
 
 ### Which tools the model sees
 
-**By default the model sees 30 tools: the headline readings of all 18 products, so every domain answers and each turn stays light.** Every tool definition is sent to the model on every turn, and model vendors document tool selection getting less accurate as that list grows, so the default keeps it short instead of putting all 255+ in front of the model on every message.
+**By default the model sees 30 tools: the headline readings of all 18 products, so every domain answers and each turn stays light.** Every tool definition is sent to the model on every turn, and model vendors document tool selection getting less accurate as that list grows, so the default keeps it short instead of putting all 258+ in front of the model on every message.
 
 | Setting | What the model sees |
 |---|---|
@@ -197,7 +199,7 @@ src/
 Key design decisions:
 - **MCP over REST**: tools are auto-discovered from the RoxyAPI MCP servers. No manual endpoint definitions needed.
 - **Persistent MCP connections**: connections are initialized once and cached. No per-request overhead.
-- **A curated tool set**: the model sees 30 headline tools by default instead of 255+, so selection stays accurate and every turn costs fewer tokens.
+- **A curated tool set**: the model sees 30 headline tools by default instead of 258+, so selection stays accurate and every turn costs fewer tokens.
 - **Server-side only**: all API keys stay in the Next.js API route. Nothing leaks to the client bundle.
 - **Model agnostic**: Vercel AI SDK v6 abstracts the LLM. Swap Gemini for Claude or GPT with one env var.
 - **SSR + JSON-LD**: structured data and meta tags render server-side for search engine visibility.
@@ -222,7 +224,7 @@ Key design decisions:
 |-------|------|
 | Framework | [Next.js 16](https://nextjs.org) (App Router, React 19) |
 | AI | [Vercel AI SDK v6](https://ai-sdk.dev), streaming, tool calling, multi-provider |
-| Data | [RoxyAPI](https://roxyapi.com): 255+ tools, 17 spiritual domains plus location, Remote [MCP](https://roxyapi.com/docs/mcp) |
+| Data | [RoxyAPI](https://roxyapi.com): 258+ tools, 18+ insight domains, Remote [MCP](https://roxyapi.com/docs/mcp) |
 | Tool Discovery | [MCP](https://modelcontextprotocol.io) via `@ai-sdk/mcp`, auto-discovers tools at runtime |
 | Widgets | [@roxyapi/ui-react](https://www.npmjs.com/package/@roxyapi/ui-react): charts, spreads, and tables that render a tool result |
 | UI | [Tailwind CSS v4](https://tailwindcss.com) + [shadcn/ui](https://ui.shadcn.com), one palette in two themes |
@@ -284,11 +286,11 @@ npm run build && npm start
 
 ### How many tools does the model see?
 
-30 by default: the headline readings of all 18 RoxyAPI products. Name your own products with `ROXYAPI_MCP_PRODUCTS` to get every tool inside them, or set `ROXYAPI_MCP_TOOLS=all` for all 255+. Fewer tools means faster, more accurate tool selection; see [which tools the model sees](#which-tools-the-model-sees).
+30 by default: the headline readings of all 18 RoxyAPI products. Name your own products with `ROXYAPI_MCP_PRODUCTS` to get every tool inside them, or set `ROXYAPI_MCP_TOOLS=all` for all 258+. Fewer tools means faster, more accurate tool selection; see [which tools the model sees](#which-tools-the-model-sees).
 
 ### How do I lower the token cost per message?
 
-Keep the tool list short. Every tool definition is sent to the model on every turn, so the curated default of 30 costs a fraction of all 255+. List only the tools your product needs in `ROXYAPI_MCP_TOOLS` to go further. Tool results already arrive in the compact shape.
+Keep the tool list short. Every tool definition is sent to the model on every turn, so the curated default of 30 costs a fraction of all 258+. List only the tools your product needs in `ROXYAPI_MCP_TOOLS` to go further. Tool results already arrive in the compact shape.
 
 ### The chatbot is unstable or sometimes does not respond
 
@@ -316,7 +318,7 @@ ROXYAPI_MCP_PRODUCTS=tarot,numerology
 
 ### Is this free to use?
 
-The code is free and open source. You will need a [RoxyAPI key](https://roxyapi.com/pricing) (you can [request a free test key](https://roxyapi.com/contact) to try it out) and an LLM provider key (Gemini has a free tier).
+The code is free and open source. You will need a [RoxyAPI key](https://roxyapi.com/pricing) (ask for a free 14-day trial key at [roxyapi.com/contact](https://roxyapi.com/contact?subject=trial)) and an LLM provider key (Gemini has a free tier).
 
 ## Links
 
