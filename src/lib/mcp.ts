@@ -119,7 +119,7 @@ export function configuredToolSelection(env: Env = process.env): string | undefi
 const PRODUCTS = configuredProducts();
 
 /**
- * The tools the model sees by default: the headline readings of every domain, out of the 255+ the
+ * The tools the model sees by default: the headline readings of every domain, out of the 258+ the
  * connected servers offer.
  *
  * @remarks Every tool definition is sent to the model on every turn, and model vendors publish

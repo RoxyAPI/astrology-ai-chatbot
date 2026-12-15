@@ -13,7 +13,7 @@ const sans = Inter({ subsets: ["latin"], variable: "--font-sans-var", display: "
 export const metadata: Metadata = {
   title: "AI Astrology Chatbot | Western, Vedic, Tarot, Numerology, Biorhythm",
   description:
-    "Open source AI astrology chatbot. Western birth charts, Vedic kundli (Janam Kundli, Vimshottari Dasha, Gun Milan, Panchang, doshas, KP), human design, BaZi four pillars, feng shui, Mayan Tzolkin day signs, vastu, numerology, kabbalah gematria, tarot spreads, biorhythm, ayurveda, I-Ching, dreams, crystals, angel numbers. 255+ MCP tools verified against NASA JPL Horizons. Multilingual. Powered by RoxyAPI.",
+    "Open source AI astrology chatbot. Western birth charts, Vedic kundli (Janam Kundli, Vimshottari Dasha, Gun Milan, Panchang, doshas, KP), human design, BaZi four pillars, feng shui, Mayan Tzolkin day signs, vastu, numerology, kabbalah gematria, tarot spreads, biorhythm, ayurveda, I-Ching, dreams, crystals, angel numbers. 258+ MCP tools verified against NASA JPL Horizons. Multilingual. Powered by RoxyAPI.",
   keywords: [
     "ai astrology chatbot",
     "vedic astrology api",
@@ -52,7 +52,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "AI Astrology Chatbot | Western, Vedic, Tarot, Numerology, Biorhythm",
     description:
-      "Open source AI chatbot powered by 255+ verified MCP tools. Real Western and Vedic birth charts, human design, BaZi four pillars, feng shui, Mayan Tzolkin day signs, vastu, kabbalah gematria, tarot, numerology, biorhythm, ayurveda, I-Ching, dreams, crystals, angel numbers. Calculations verified against NASA JPL Horizons. Clone, add keys, deploy in 30 minutes.",
+      "Open source AI chatbot powered by 258+ agent tools. Real Western and Vedic birth charts, human design, BaZi four pillars, feng shui, Mayan Tzolkin day signs, vastu, kabbalah gematria, tarot, numerology, biorhythm, ayurveda, I-Ching, dreams, crystals, angel numbers. Calculations verified against NASA JPL Horizons. Clone, add keys, deploy in 30 minutes.",
     type: "website",
     siteName: "AI Astrology Chatbot",
   },
